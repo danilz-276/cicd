@@ -1,0 +1,1225 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vietmap CI/CD Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "react": "https://esm.sh/react@18.2.0",
+      "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+      "lucide-react": "https://esm.sh/lucide-react@0.468.0?external=react"
+    }
+  }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: #0b1121; }
+    .animate-fade-in { animation: fadeIn .25s ease-out both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; border-radius: 999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+    button { type: button; }
+    #error-box { display:none; position: fixed; inset: 16px; z-index: 99999; overflow:auto; background:#7f1d1d; color:#fff; border:1px solid #fecaca; border-radius:14px; padding:16px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; white-space:pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <pre id="error-box"></pre>
+  <script>
+    window.addEventListener('error', function(e) {
+      var box = document.getElementById('error-box');
+      if (box) { box.style.display='block'; box.textContent = 'JavaScript error:
+' + (e.message || '') + '
+' + (e.filename || '') + ':' + (e.lineno || '') + ':' + (e.colno || '') + '
+
+' + (e.error && e.error.stack ? e.error.stack : ''); }
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      var box = document.getElementById('error-box');
+      if (box) { box.style.display='block'; box.textContent = 'Unhandled promise rejection:
+' + (e.reason && e.reason.stack ? e.reason.stack : e.reason); }
+    });
+  </script>
+  <script type="text/babel" data-type="module" data-presets="react">
+import React, { useState, useRef, useEffect } from 'react';
+import { 
+    GitBranch, Tag, Server, Code, Settings, 
+    Smartphone, Apple, PlayCircle, Mail, Archive, 
+    ArrowRight, ShieldCheck, DownloadCloud, TerminalSquare, 
+    CheckSquare, Layers, Cpu, Wrench, FileUp, BookOpen, 
+    LayoutList, SearchCheck, Check, Copy, CheckCircle2,
+    PenTool, Info, Zap, Activity, FileCode2,
+    FolderTree, Folder, FileText, Download, Shield,
+    FolderDown
+} from 'lucide-react';
+
+// --- DATA STRUCTURE: Các bước Pipeline ---
+const pipelineStages = [
+    {
+        id: 'stage-1',
+        title: 'Khởi tạo & Phân tích Tag',
+        icon: <GitBranch className="w-6 h-6" />,
+        color: 'bg-blue-500',
+        steps: [
+            {
+                id: 'bitbucket-repo',
+                title: 'Hệ sinh thái Bitbucket',
+                icon: <Server className="w-5 h-5" />,
+                fileName: 'mobilePipeline.groovy',
+                summary: 'Project chính và các repo phụ trợ (CICD, Certificates, Backup).',
+                details: `
+                    <p class="mb-2">Hệ thống CI/CD lấy source từ các Repo sau:</p>
+                    <ul class="list-disc pl-5 space-y-2">
+                        <li><a href="https://bitbucket.vietmap.vn/users/datdnt/repos/cicd/browse" target="_blank" rel="noreferrer" class="text-blue-400 hover:underline font-semibold flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect><rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect><line x1="6" x2="6.01" y1="6" y2="6"></line><line x1="6" x2="6.01" y1="18" y2="18"></line></svg> Repo CICD</a>: Chứa các script Groovy dùng chung.</li>
+                        <li><a href="https://bitbucket.vietmap.vn/users/datdnt/repos/certificates/browse" target="_blank" rel="noreferrer" class="text-blue-400 hover:underline font-semibold flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg> Repo Certificates</a>: Lưu Keystore và Fastlane Match.</li>
+                        <li><a href="https://bitbucket.vietmap.vn/users/datdnt/repos/backup/browse" target="_blank" rel="noreferrer" class="text-blue-400 hover:underline font-semibold flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect width="20" height="5" x="2" y="3" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path></svg> Repo Backup</a>: Lưu cấu hình Jenkins.</li>
+                    </ul>
+                `,
+                code: [
+                    '// mobilePipeline.groovy',
+                    'Map cfg = [',
+                    '    packageProject   : \'Artifact Packages\',',
+                    '    keystoreProject  : \'Keystore Shield\',',
+                    '] + (config ?: [:])'
+                ].join('\n')
+            },
+            {
+                id: 'resolve-tag',
+                title: 'Phân tích Tag (resolveTag)',
+                icon: <Tag className="w-5 h-5" />,
+                fileName: 'resolveTag.groovy',
+                summary: 'Đọc Tag để quyết định platform, flavor và chế độ deploy.',
+                details: `
+                    <p class="mb-2">Module <code>resolveTag.groovy</code> phân tích regex:</p>
+                    <ul class="list-disc pl-5 mb-4 space-y-1 text-sm">
+                        <li><b>-gg:</b> Kích hoạt build AAB (Google Play). Chỉ cho phép trên flavor <code>prod</code>.</li>
+                        <li><b>-mail:</b> Kích hoạt <code>DEPLOY_ENABLED = 'false'</code>. Chỉ gửi mail.</li>
+                    </ul>
+                `,
+                code: [
+                    '// Trích xuất từ resolveTag.groovy',
+                    'if (tag ==~ /.*-mail$/) {',
+                    '    tag = tag.replaceFirst(/-mail$/, \'\')',
+                    '    env.DEPLOY_ENABLED = \'false\'',
+                    '}'
+                ].join('\n')
+            }
+        ]
+    },
+    {
+        id: 'stage-2',
+        title: 'Tiền xử lý & Artifacts',
+        icon: <Layers className="w-6 h-6" />,
+        color: 'bg-sky-500',
+        steps: [
+            {
+                id: 'restore-artifacts',
+                title: 'Restore Keystore & Packages',
+                icon: <DownloadCloud className="w-5 h-5" />,
+                fileName: 'restoreKeystore.groovy',
+                summary: 'Lấy các artifact dùng chung từ các Job Jenkins khác.',
+                details: `
+                    <p class="mb-2">Sử dụng plugin Copy Artifact để kéo file mà không lưu trữ tĩnh trực tiếp trong project.</p>
+                `,
+                code: [
+                    'copyArtifacts(',
+                    '    projectName: config.keystoreProject ?: \'Keystore Shield\',',
+                    '    selector: lastSuccessful(),',
+                    '    target: "keystore_temp/"',
+                    ')'
+                ].join('\n')
+            },
+            {
+                id: 'update-version',
+                title: 'Cập nhật Version',
+                icon: <FileUp className="w-5 h-5" />,
+                fileName: 'updateVersion.groovy',
+                summary: 'Đồng bộ version từ Git Tag vào Source code (pubspec.yaml).',
+                details: `
+                    <p class="mb-2">Truyền chuỗi version cho bash script <code>update_version.sh</code> nội bộ để sửa đổi mã nguồn trước khi build.</p>
+                `,
+                code: [
+                    'sh \'\'\'',
+                    '    export TAG="${TAG_NAME:-${BRANCH_NAME:-${GIT_BRANCH:-}}}"',
+                    '    bash ./scripts/cicd/update_version.sh',
+                    '\'\'\''
+                ].join('\n')
+            }
+        ]
+    },
+    {
+        id: 'stage-3',
+        title: 'Khởi tạo SDK & Cài đặt',
+        icon: <Cpu className="w-6 h-6" />,
+        color: 'bg-indigo-500',
+        steps: [
+            {
+                id: 'setup-sdk',
+                title: 'Quản lý SDK (Java & Ruby)',
+                icon: <Settings className="w-5 h-5" />,
+                fileName: 'setupJava.groovy',
+                summary: 'Khóa cứng version với SDKMAN và rbenv.',
+                details: `
+                    <ul class="list-disc pl-5 mb-4 space-y-1 text-sm">
+                        <li><code>SDKMAN</code>: Quản lý Java version.</li>
+                        <li><code>rbenv</code>: Quản lý Ruby version.</li>
+                    </ul>
+                `,
+                code: [
+                    '// Java',
+                    'source "$SDKMAN_DIR/bin/sdkman-init.sh"',
+                    'sdk install java $JAVA_VERSION || true',
+                    '',
+                    '// Ruby',
+                    'eval "$(rbenv init -)"',
+                    'rbenv install -s $RUBY_VERSION'
+                ].join('\n')
+            },
+            {
+                id: 'setup-ios-flutter',
+                title: 'Thiết lập Flutter & Pods',
+                icon: <Wrench className="w-5 h-5" />,
+                fileName: 'setupIos.groovy',
+                summary: 'FVM, pub get, sinh code và cài đặt native dependencies.',
+                details: `
+                    <p class="mb-2">Sử dụng FVM để quản lý Flutter. Đối với iOS, chạy lệnh cài đặt Pod.</p>
+                `,
+                code: [
+                    'fvm flutter precache --ios',
+                    'cd ios',
+                    'bundle install',
+                    'pod install --repo-update'
+                ].join('\n')
+            }
+        ]
+    },
+    {
+        id: 'stage-4',
+        title: 'Kiểm thử (Testing)',
+        icon: <CheckSquare className="w-6 h-6" />,
+        color: 'bg-teal-500',
+        steps: [
+            {
+                id: 'run-tests',
+                title: 'Chạy Unit Test tự động',
+                icon: <CheckSquare className="w-5 h-5" />,
+                fileName: 'runProjectTests.groovy',
+                summary: 'Tự động quét và chạy các file *_test.dart.',
+                details: `
+                    <p class="mb-2">Script tự động dùng lệnh bash tìm xem có file test hay không. Nếu có, chạy <code>fvm flutter test</code>.</p>
+                `,
+                code: [
+                    'def hasTestFiles = sh(',
+                    '    script: "find test -type f -name \'*_test.dart\' | head -n 1",',
+                    '    returnStdout: true',
+                    ').trim()',
+                    'sh(defaultTestCommand)'
+                ].join('\n')
+            }
+        ]
+    },
+    {
+        id: 'stage-5',
+        title: 'Build & Deploy Android',
+        icon: <Smartphone className="w-6 h-6" />,
+        color: 'bg-emerald-500',
+        steps: [
+            {
+                id: 'build-android',
+                title: 'Build Android (APK/AAB)',
+                icon: <Settings className="w-5 h-5" />,
+                fileName: 'buildAndroidAab.groovy',
+                summary: 'Chạy lệnh build với tham số obfuscate.',
+                details: `
+                    <p class="mb-2">Lệnh có bao gồm <code>--obfuscate</code> và chỉ định thư mục lưu symbols.</p>
+                `,
+                code: [
+                    'fvm flutter build appbundle \\',
+                    '  --flavor $FLAVOR \\',
+                    '  --release \\',
+                    '  --obfuscate \\',
+                    '  --split-debug-info=$SYMBOLS_DIR'
+                ].join('\n')
+            },
+            {
+                id: 'deploy-android',
+                title: 'Đẩy lên Firebase / Google Play',
+                icon: <PlayCircle className="w-5 h-5" />,
+                fileName: 'publishGooglePlay.groovy',
+                summary: 'Đẩy app qua Fastlane lanes tương ứng.',
+                details: `
+                    <p class="mb-2">Sử dụng <code>play_upload</code> cho Store hoặc <code>firebase_distribution</code> cho Tester.</p>
+                `,
+                code: [
+                    'bundle exec fastlane android play_upload \\',
+                    '  flavor:"$FLAVOR" \\',
+                    '  track:"production" \\',
+                    '  aab:"$ANDROID_AAB_ARTIFACT" \\',
+                    '  json_key:"$GOOGLE_APPLICATION_CREDENTIALS"'
+                ].join('\n')
+            }
+        ]
+    },
+    {
+        id: 'stage-6',
+        title: 'Build & Deploy iOS',
+        icon: <Apple className="w-6 h-6" />,
+        color: 'bg-slate-500',
+        steps: [
+            {
+                id: 'build-ios',
+                title: 'Build & Sign iOS (Match)',
+                icon: <ShieldCheck className="w-5 h-5" />,
+                fileName: 'buildIos.groovy',
+                summary: 'Khởi tạo môi trường Ruby và ký app bằng Fastlane Match.',
+                details: `
+                    <p class="mb-2">Bơm <code>MATCH_PASSWORD</code> qua Jenkins Credentials để giải mã Certificates.</p>
+                `,
+                code: [
+                    'withCredentials([',
+                    '    string(credentialsId: matchPasswordCredentialId, variable: \'MATCH_PASSWORD\')',
+                    ']) {',
+                    '    bundle exec fastlane ios build',
+                    '}'
+                ].join('\n')
+            },
+            {
+                id: 'release-ios',
+                title: 'Archive & Testflight',
+                icon: <Archive className="w-5 h-5" />,
+                fileName: 'releaseIos.groovy',
+                summary: 'Lưu trữ IPA, dSYM và đẩy lên Testflight.',
+                details: `
+                    <p class="mb-2">Gọi <code>archiveIosArtifacts()</code> để lưu IPA, dSYM lên Server trong 1 ngày.</p>
+                `,
+                code: [
+                    'export FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD="$FASTLANE_PASS"',
+                    'bundle exec fastlane ios release_only'
+                ].join('\n')
+            }
+        ]
+    },
+    {
+        id: 'stage-7',
+        title: 'Báo cáo Email',
+        icon: <Mail className="w-6 h-6" />,
+        color: 'bg-rose-500',
+        steps: [
+            {
+                id: 'notify-email',
+                title: 'Gửi Email Notification',
+                icon: <Mail className="w-5 h-5" />,
+                fileName: 'notifyResult.groovy',
+                summary: 'Trích xuất log, gán Badge và gửi Email báo cáo đẹp mắt.',
+                details: `
+                    <p class="mb-2">Đọc 5000 dòng log cuối của Jenkins để tìm các test results (PASS/FAIL) và gửi HTML Email.</p>
+                `,
+                code: [
+                    'def lines = currentBuild?.rawBuild.getLog(5000)',
+                    'lines.each { line ->',
+                    '    if (line.contains(\'[LIVE_API]\')) result.liveApi << line.trim()',
+                    '}'
+                ].join('\n')
+            }
+        ]
+    }
+];
+
+// --- DEFAULT CONFIG STATE CHO PIPELINE ---
+const defaultConfig = {
+    packageProject: 'Artifact Packages',
+    keystoreProject: 'Keystore Shield',
+    googleCredentialId: 'FIREBASE_DISTRIBUTION_SHIELD',
+    googlePlayCredentialId: '',
+    firebaseAndroidAppIdDev: '1:109920474473:android:48b8c9eb4243de4f66d9f8',
+    firebaseAndroidAppIdStg: '1:109920474473:android:d5d81f5ee5c6425a66d9f8',
+    firebaseAndroidAppIdProd: '1:109920474473:android:d5d81f5ee5c6425a66d9f8',
+    firebaseIosAppIdDev: '1:109920474473:ios:73d2f4104432543466d9f8',
+    firebaseIosAppIdStg: '1:109920474473:ios:f91b19db1e2ccd8166d9f8',
+    firebaseIosAppIdProd: '1:109920474473:ios:e0be0e8e08e8804066d9f8',
+    appleAppIdProd: '6754448222',
+    fastlaneUserCredentialId: 'FASTLANE_USER',
+    fastlanePassCredentialId: 'FASTLANE_PASS',
+    keychainName: 'shield-ci-temp',
+    keychainPassword: '123456',
+    matchPasswordCredentialId: 'IOS_MATCH_SHIELD_PASSWORD',
+    runTests: 'true',
+    firebaseGroup: 'dev-test',
+    artifactDaysToKeep: '1',
+    notifyEmails: 'datdnt@vietmap.vn',
+    appDisplayName: 'CICD Shield',
+    emailSubjectPrefix: '[Mobile CI]'
+};
+
+// UI Helper: Config Field được định nghĩa ngoài App để không bị mất focus khi re-render
+const ConfigField = ({ label, name, type = 'text', placeholder = '', valueObj, onChangeHandler }) => (
+    <div className="flex flex-col gap-1.5 mb-4">
+        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{label}</label>
+        {type === 'select' ? (
+            <select 
+                name={name} 
+                value={valueObj[name]} 
+                onChange={onChangeHandler}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+            >
+                <option value="true">True (Chạy Test)</option>
+                <option value="false">False (Bỏ qua)</option>
+            </select>
+        ) : (
+            <input 
+                type={type} 
+                name={name} 
+                value={valueObj[name]} 
+                onChange={onChangeHandler}
+                placeholder={placeholder}
+                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-mono"
+            />
+        )}
+    </div>
+);
+
+export default function App() {
+    const [activeTab, setActiveTab] = useState('project-setup'); // 'docs', 'project-setup', 'config', 'flow', 'review'
+    const [activeStep, setActiveStep] = useState(pipelineStages[0].steps[0]);
+    const detailPaneRef = useRef(null);
+    
+    // Tải động thư viện JSZip để xử lý nén folder
+    useEffect(() => {
+        if (!document.getElementById('jszip-script')) {
+            const script = document.createElement('script');
+            script.id = 'jszip-script';
+            script.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+            script.async = true;
+            document.body.appendChild(script);
+        }
+    }, []);
+
+    // Config Generator State
+    const [config, setConfig] = useState(defaultConfig);
+    const [copied, setCopied] = useState(false);
+
+    // Flow Copy States
+    const [copiedFileName, setCopiedFileName] = useState(false);
+    const [copiedFlowCode, setCopiedFlowCode] = useState(false);
+
+    // Setup Project State
+    const [setupPlatform, setSetupPlatform] = useState('android');
+    
+    const [androidConfig, setAndroidConfig] = useState({
+        prod: 'com.vietmap.shield',
+        stg: 'com.vietmap.shield.stg',
+        dev: 'com.vietmap.shield.dev'
+    });
+
+    const [iosConfig, setIosConfig] = useState({
+        bundleIdProd: 'com.vietmap.shield',
+        bundleIdStg: 'com.vietmap.shield.stg',
+        bundleIdDev: 'com.vietmap.shield.dev',
+        appleId: 'binhlh@vietmap.vn',
+        itcTeamId: '645800',
+        teamId: '44G4R58CHN',
+        matchGitUrl: 'https://bitbucket.vietmap.vn/scm/~datdnt/certificates.git',
+        matchBranch: 'vietmap-shield'
+    });
+    
+    const [selectedAndroidFile, setSelectedAndroidFile] = useState('fastlane/Appfile');
+    const [selectedIosFile, setSelectedIosFile] = useState('fastlane/Appfile');
+    const [copiedProjectCode, setCopiedProjectCode] = useState(false);
+    const [downloadingAll, setDownloadingAll] = useState(false);
+
+    // --- Data Cấu Trúc Tệp Android ---
+    const getAndroidProjectFiles = (cfg) => ({
+        'Gemfile': `# Đặt tên file là Gemfile\nsource "https://rubygems.org"\n\ngem "fastlane"\nplugins_path = File.join(File.dirname(__FILE__), 'fastlane', 'Pluginfile')\neval_gemfile(plugins_path) if File.exist?(plugins_path)`,
+        'fastlane/Appfile': `# CI passes json key dynamically via:\n# - play_upload: options[:json_key] or ENV["GOOGLE_APPLICATION_CREDENTIALS"]\n# Keep package_name as a safe default for local/manual fastlane usage.\npackage_name("${cfg.prod}")`,
+        'fastlane/flavor_config.rb': `ANDROID_FLAVOR_CONFIGS = {\n  "dev" => {\n    package_name: "${cfg.dev}"\n  },\n  "stg" => {\n    package_name: "${cfg.stg}"\n  },\n  "prod" => {\n    package_name: "${cfg.prod}"\n  }\n}.freeze`,
+        'fastlane/Pluginfile': `# Autogenerated by fastlane\n#\n# Ensure this file is checked in to source control!\n\ngem 'fastlane-plugin-firebase_app_distribution'`,
+        'fastlane/README.md': `fastlane documentation\n----\n\n# Installation\n\nMake sure you have the latest version of the Xcode command line tools installed:\n\n\`\`\`sh\nxcode-select --install\n\`\`\`\n\nFor _fastlane_ installation instructions, see [Installing _fastlane_](https://docs.fastlane.tools/#installing-fastlane)`,
+        'fastlane/Fastfile': `# This file contains the fastlane.tools configuration\n\ndefault_platform(:android)\nrequire_relative "flavor_config"\n\ndef require_env!(keys)\n  missing = keys.select { |k| ENV[k].to_s.strip.empty? }\n  UI.user_error!("Missing ENV: \\#{missing.join(', ')}") unless missing.empty?\nend\n\ndef valid_android_flavors\n  ANDROID_FLAVOR_CONFIGS.keys\nend\n\ndef normalize_flavor(value)\n  flavor = value.to_s.strip.downcase\n  flavor = "prod" if flavor.empty?\n  flavor\nend\n\ndef validate_flavor!(flavor)\n  return if valid_android_flavors.include?(flavor)\n  UI.user_error!("Unsupported flavor '\\#{flavor}'. Allowed values: \\#{valid_android_flavors.join('/')}")\nend\n\ndef package_name_for(flavor)\n  ANDROID_FLAVOR_CONFIGS[flavor]&.fetch(:package_name, nil)\nend\n\ndef detect_android_artifact_type(path)\n  ext = File.extname(path.to_s.strip).downcase\n  return "apk" if ext == ".apk"\n  return "aab" if ext == ".aab"\n  UI.user_error!("Unsupported Android artifact extension '\\#{ext}'. Use .apk or .aab")\nend\n\ndef ensure_file_exists!(path, label)\n  UI.user_error!("Missing \\#{label}: \\#{path}") unless File.exist?(path)\nend\n\nplatform :android do\n  desc "Distribute APK/AAB to Firebase App Distribution"\n  lane :firebase_distribution do |options|\n    artifact_path = options[:artifact_path] || "build/app/outputs/flutter-apk/app-dev-release.apk"\n    ensure_file_exists!(artifact_path, "artifact")\n\n    artifact_type = options[:artifact_type].to_s.strip\n    inferred_type = detect_android_artifact_type(artifact_path)\n    artifact_type = inferred_type if artifact_type.empty?\n\n    unless %w[apk aab].include?(artifact_type)\n      UI.user_error!("Invalid artifact_type '\\#{artifact_type}'. Allowed values: apk/aab")\n    end\n\n    firebase_app_distribution(\n      app: options[:app_id] || ENV["FIREBASE_ANDROID_APP_ID"],\n      groups: options[:groups] || ENV["FIREBASE_GROUP"],\n      release_notes: options[:release_notes] || ENV["RELEASE_NOTES"],\n      release_notes_file: options[:release_notes_file] || ENV["RELEASE_NOTES_FILE"],\n      testers: options[:testers],\n      android_artifact_path: artifact_path,\n      android_artifact_type: artifact_type,\n      service_credentials_file: options[:service_credentials_file] || ENV["GOOGLE_APPLICATION_CREDENTIALS"]\n    )\n  end\n\n  desc "Distribute AAB to Google Play Store"\n  lane :play_upload do |options|\n    flavor = normalize_flavor(options[:flavor] || ENV["FLAVOR"] || "prod")\n    validate_flavor!(flavor)\n\n    track = (options[:track] || ENV["PLAY_TRACK"] || "internal").to_s.strip\n    UI.user_error!("Missing Play track.") if track.empty?\n\n    package_name = package_name_for(flavor)\n    UI.user_error!("Unable to resolve package name for flavor '\\#{flavor}'") if package_name.to_s.strip.empty?\n\n    aab_path = options[:aab] || "build/app/outputs/bundle/\\#{flavor}Release/app-\\#{flavor}-release.aab"\n    ensure_file_exists!(aab_path, "AAB artifact")\n\n    json_key = options[:json_key] || ENV["GOOGLE_APPLICATION_CREDENTIALS"]\n    UI.user_error!("Missing Google Play credentials.") if json_key.to_s.strip.empty?\n\n    upload_to_play_store(\n      package_name: package_name,\n      track: track,\n      aab: aab_path,\n      json_key: json_key,\n      release_status: "completed",\n      skip_upload_metadata: true,\n      skip_upload_images: true,\n      skip_upload_screenshots: true\n    )\n  end\nend`
+    });
+
+    // --- Data Cấu Trúc Tệp iOS ---
+    const getIosProjectFiles = (cfg) => ({
+        'Gemfile': `# Đặt tên file là Gemfile\nsource "https://rubygems.org"\n\ngem "fastlane"\nplugins_path = File.join(File.dirname(__FILE__), 'fastlane', 'Pluginfile')\neval_gemfile(plugins_path) if File.exist?(plugins_path)`,
+        'fastlane/Appfile': `app_identifier([\n    "${cfg.bundleIdProd}",\n    "${cfg.bundleIdStg}",\n    "${cfg.bundleIdDev}",\n    "${cfg.bundleIdProd}.ShieldWidget",\n    "${cfg.bundleIdStg}.ShieldWidget",\n    "${cfg.bundleIdDev}.ShieldWidget",\n])\napple_id("${cfg.appleId}")\nitc_team_id("${cfg.itcTeamId}") \nteam_id("${cfg.teamId}")`,
+        'fastlane/flavor_config.rb': `IOS_FLAVOR_CONFIGS = {\n  "dev" => {\n    match_type: "adhoc",\n    export_method: "ad-hoc",\n    bundle_id: "${cfg.bundleIdDev}",\n    apple_app_id_env: nil,\n    provisioning_profiles: {\n      "${cfg.bundleIdDev}" => "match AdHoc ${cfg.bundleIdDev}",\n      "${cfg.bundleIdDev}.ShieldWidget" => "match AdHoc ${cfg.bundleIdDev}.ShieldWidget"\n    }\n  },\n  "stg" => {\n    match_type: "appstore",\n    export_method: "app-store",\n    bundle_id: "${cfg.bundleIdStg}",\n    apple_app_id_env: "APPLE_APP_ID_STG",\n    provisioning_profiles: {\n      "${cfg.bundleIdStg}" => "match AppStore ${cfg.bundleIdStg}",\n      "${cfg.bundleIdStg}.ShieldWidget" => "match AppStore ${cfg.bundleIdStg}.ShieldWidget"\n    }\n  },\n  "prod" => {\n    match_type: "appstore",\n    export_method: "app-store",\n    bundle_id: "${cfg.bundleIdProd}",\n    apple_app_id_env: "APPLE_APP_ID_PROD",\n    provisioning_profiles: {\n      "${cfg.bundleIdProd}" => "match AppStore ${cfg.bundleIdProd}",\n      "${cfg.bundleIdProd}.ShieldWidget" => "match AppStore ${cfg.bundleIdProd}.ShieldWidget"\n    }\n  }\n}.freeze`,
+        'fastlane/Matchfile': `git_url("${cfg.matchGitUrl}")\ngit_branch("${cfg.matchBranch}")\nstorage_mode("git")\n\ntype("appstore")`,
+        'fastlane/Fastfile': `default_platform(:ios)\n\nrequire "plist"\nrequire_relative "flavor_config"\n\ndef require_env!(keys)\n  missing = keys.select { |k| ENV[k].to_s.strip.empty? }\n  UI.user_error!("Missing ENV: \\#{missing.join(', ')}") unless missing.empty?\nend\n\ndef team_id_from_appfile\n  CredentialsManager::AppfileConfig.try_fetch_value(:team_id)\nend\n\ndef workspace_root\n  File.expand_path("../..", __dir__)\nend\n\ndef build_dir\n  File.join(workspace_root, "build")\nend\n\ndef symbols_dir_for(env)\n  File.join(workspace_root, "symbols", "ios", env)\nend\n\ndef ipa_dir\n  File.join(build_dir, "ios", "ipa")\nend\n\ndef ipa_output_path(env)\n  File.join(ipa_dir, "app-\\#{env}.ipa")\nend\n\ndef export_options_plist_path(env)\n  File.join(build_dir, "ios", "export_options_\\#{env}.plist")\nend\n\ndef current_flavor\n  (ENV["FLAVOR"] || "prod").downcase\nend\n\ndef flavor_config(env = current_flavor)\n  config = IOS_FLAVOR_CONFIGS[env]\n  UI.user_error!("Unsupported FLAVOR '\\#{env}'. Use dev/stg/prod.") unless config\n  config\nend\n\ndef apple_app_id_for(env)\n  env_key = flavor_config(env)[:apple_app_id_env]\n  return "" if env_key.to_s.strip.empty?\n\n  ENV[env_key].to_s.strip\nend\n\ndef keychain_enabled?\n  ENV["KEYCHAIN_NAME"].to_s.strip.length > 0 &&\n    ENV["KEYCHAIN_PASSWORD"].to_s.strip.length > 0\nend\n\ndef delete_temp_keychain(name)\n  return if name.to_s.strip.empty?\n\n  possible_paths = [\n    File.expand_path("~/Library/Keychains/\\#{name}-db"),\n    File.expand_path("~/Library/Keychains/\\#{name}.keychain-db"),\n    File.expand_path("~/Library/Keychains/\\#{name}"),\n    File.expand_path("~/Library/Keychains/\\#{name}.keychain")\n  ]\n\n  delete_keychain(name: name) if possible_paths.any? { |path| File.exist?(path) }\nrescue => e\n  UI.important("Delete keychain skipped: \\#{e.message}")\nend\n\ndef create_temp_keychain(name, password)\n  create_keychain(\n    name: name,\n    password: password,\n    default_keychain: false,\n    unlock: true,\n    timeout: 3600,\n    lock_when_sleeps: false,\n    add_to_search_list: true\n  )\nend\n\ndef ensure_temp_keychain(name, password)\n  delete_temp_keychain(name)\n  create_temp_keychain(name, password)\nend\n\ndef write_export_options_plist(env)\n  config = flavor_config(env)\n  team_id = team_id_from_appfile\n\n  UI.user_error!("team_id not found in Appfile") if team_id.to_s.strip.empty?\n\n  export_options = {\n    "method" => config[:export_method],\n    "signingStyle" => "manual",\n    "teamID" => team_id,\n    "provisioningProfiles" => config[:provisioning_profiles],\n    "compileBitcode" => false,\n    "stripSwiftSymbols" => true,\n    "destination" => "export"\n  }\n\n  path = export_options_plist_path(env)\n  FileUtils.mkdir_p(File.dirname(path))\n  File.write(path, Plist::Emit.dump(export_options))\n  UI.message("ExportOptions.plist created at \\#{path}")\n  path\nend\n\ndef prepare_signing_for(env)\n  config = flavor_config(env)\n  app_ids = config[:provisioning_profiles].keys\n\n  require_env!(%w[MATCH_PASSWORD])\n\n  if keychain_enabled?\n    ensure_temp_keychain(ENV["KEYCHAIN_NAME"], ENV["KEYCHAIN_PASSWORD"])\n\n    match(\n      type: config[:match_type],\n      readonly: true,\n      app_identifier: app_ids,\n      keychain_name: ENV["KEYCHAIN_NAME"],\n      keychain_password: ENV["KEYCHAIN_PASSWORD"]\n    )\n  else\n    UI.important("KEYCHAIN_NAME / KEYCHAIN_PASSWORD not set. Using current login keychain.")\n\n    match(\n      type: config[:match_type],\n      readonly: true,\n      app_identifier: app_ids\n    )\n  end\nend\n\ndef build_flutter_ipa(env)\n  FileUtils.mkdir_p(symbols_dir_for(env))\n  FileUtils.mkdir_p(ipa_dir)\n\n  flutter_cmd = ENV["FLUTTER_CMD"].to_s.strip\n  flutter_cmd = "fvm flutter" if flutter_cmd.empty?\n\n  export_plist = write_export_options_plist(env)\n\n  command = [\n    flutter_cmd,\n    "build",\n    "ipa",\n    "--release",\n    "--flavor", env,\n    "--export-options-plist=\\#{export_plist}",\n    "--obfuscate",\n    "--split-debug-info=\\#{symbols_dir_for(env)}"\n  ]\n\n  build_name = ENV["BUILD_NAME"].to_s.strip\n  build_number = ENV["BUILD_NUMBER_IOS"].to_s.strip\n\n  command << "--build-name=\\#{build_name}" unless build_name.empty?\n  command << "--build-number=\\#{build_number}" unless build_number.empty?\n\n  Bundler.with_unbundled_env do\n    sh(command.join(" "))\n  end\n\n  produced_ipa = Dir[File.join(ipa_dir, "*.ipa")].sort.last\n  UI.user_error!("IPA not found after flutter build ipa") if produced_ipa.to_s.strip.empty?\n\n  target_ipa = ipa_output_path(env)\n  unless File.expand_path(produced_ipa) == File.expand_path(target_ipa)\n    sh("cp '\\#{produced_ipa}' '\\#{target_ipa}'")\n  end\n\n  UI.success("IPA created at: \\#{target_ipa}")\nend\n\ndef distribute_ipa(env)\n  config = flavor_config(env)\n\n  if env == "dev"\n    require_env!(%w[FIREBASE_IOS_APP_ID FIREBASE_GROUP GOOGLE_APPLICATION_CREDENTIALS])\n\n    firebase_app_distribution(\n      app: ENV["FIREBASE_IOS_APP_ID"],\n      groups: ENV["FIREBASE_GROUP"],\n      ipa_path: ipa_output_path(env),\n      release_notes: ENV["RELEASE_NOTES"],\n      release_notes_file: ENV["RELEASE_NOTES_FILE"],\n      service_credentials_file: ENV["GOOGLE_APPLICATION_CREDENTIALS"]\n    )\n    return\n  end\n\n  require_env!(%w[FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD])\n\n  apple_app_id = apple_app_id_for(env)\n  env_key = flavor_config(env)[:apple_app_id_env]\n  UI.user_error!("Missing ENV: \\#{env_key}") if apple_app_id.empty?\n\n  upload_to_testflight(\n    app_identifier: config[:bundle_id],\n    apple_id: apple_app_id,\n    ipa: ipa_output_path(env),\n    skip_submission: true,\n    skip_waiting_for_build_processing: true\n  )\nend\n\nplatform :ios do\n  desc "Disable automatic signing only"\n  lane :signing do\n    update_code_signing_settings(\n      path: "Runner.xcodeproj",\n      use_automatic_signing: false,\n      team_id: team_id_from_appfile\n    )\n  end\n\n  desc "Prepare signing assets only"\n  lane :prepare_signing do\n    env = current_flavor\n\n    signing\n    prepare_signing_for(env)\n  end\n\n  desc "Build signed IPA with Flutter only"\n  lane :build_only do\n    env = current_flavor\n    prepare_signing\n    build_flutter_ipa(env)\n  end\n\n  desc "Release existing IPA only (dev -> Firebase, stg/prod -> TestFlight)"\n  lane :release_only do\n    env = current_flavor\n\n    UI.user_error!("IPA not found: \\#{ipa_output_path(env)}") unless File.exist?(ipa_output_path(env))\n    distribute_ipa(env)\n  end\n\n  desc "Build and release (legacy release flow)"\n  lane :full_release do\n    build_only\n    release_only\n  end\n\n  desc "Backward-compatible build lane"\n  lane :build do\n    build_only\n  end\n\n  desc "Backward-compatible release lane"\n  lane :release do\n    full_release\n  end\n\n  desc "Clean temp keychain manually"\n  lane :cleanup_keychain do\n    delete_temp_keychain(ENV["KEYCHAIN_NAME"])\n  end\n\n  after_all do |_lane|\n    delete_temp_keychain(ENV["KEYCHAIN_NAME"]) if keychain_enabled?\n  end\n\n  error do |_lane, _exception|\n    delete_temp_keychain(ENV["KEYCHAIN_NAME"]) if keychain_enabled?\n  end\nend`,
+        'fastlane/Pluginfile': `# Autogenerated by fastlane\n#\n# Ensure this file is checked in to source control!\n\ngem 'fastlane-plugin-firebase_app_distribution'`,
+        'fastlane/README.md': `fastlane documentation\n----\n\n# Installation\n\nMake sure you have the latest version of the Xcode command line tools installed:\n\n\`\`\`sh\nxcode-select --install\n\`\`\`\n\nFor _fastlane_ installation instructions, see [Installing _fastlane_](https://docs.fastlane.tools/#installing-fastlane)`
+    });
+
+    const currentProjectFiles = setupPlatform === 'android' 
+        ? getAndroidProjectFiles(androidConfig)
+        : getIosProjectFiles(iosConfig);
+        
+    const activeFileKey = setupPlatform === 'android' ? selectedAndroidFile : selectedIosFile;
+
+    // Logic Copy Text sử dụng execCommand làm fallback cho Iframe
+    const copyGenericText = (text, setCopiedState) => {
+        try {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-99999px";
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand("copy");
+            document.body.removeChild(textArea);
+            setCopiedState(true);
+            setTimeout(() => setCopiedState(false), 2000);
+        } catch (err) {
+            console.error("Lỗi khi copy: ", err);
+        }
+    };
+
+    // Fix: Tải file không bị đính kèm đuôi .txt cho file không đuôi mở rộng
+    const handleDownloadFile = (filePath, content) => {
+        const fileName = filePath.split('/').pop();
+        // Kiểm tra xem file có phần mở rộng không (ví dụ .md, .rb). Nếu không có, gán application/octet-stream
+        const hasExtension = fileName.includes('.') && fileName.split('.').pop().length > 0;
+        const mimeType = hasExtension ? 'text/plain;charset=utf-8' : 'application/octet-stream';
+        
+        const blob = new Blob([content], { type: mimeType });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
+
+    // Tính năng: Tải toàn bộ cấu trúc folder dưới định dạng ZIP
+    const handleDownloadFolder = async () => {
+        if (!window.JSZip) {
+            alert("Đang tải thư viện nén file (JSZip), vui lòng thử lại sau vài giây.");
+            return;
+        }
+        setDownloadingAll(true);
+        try {
+            const zip = new window.JSZip();
+            
+            // Tạo thư mục gốc theo platform
+            const rootFolder = zip.folder(setupPlatform);
+            
+            Object.entries(currentProjectFiles).forEach(([filePath, content]) => {
+                rootFolder.file(filePath, content);
+            });
+            
+            const blob = await zip.generateAsync({ type: "blob" });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${setupPlatform}_fastlane_setup.zip`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } catch (error) {
+            console.error("Lỗi khi nén file:", error);
+            alert("Có lỗi xảy ra khi tạo file ZIP.");
+        } finally {
+            setDownloadingAll(false);
+        }
+    };
+
+    const handleStepClick = (step) => {
+        setActiveStep(step);
+        if (window.innerWidth < 1024 && detailPaneRef.current) {
+            setTimeout(() => {
+                const offsetPosition = detailPaneRef.current.getBoundingClientRect().top + window.pageYOffset - 80;
+                window.scrollTo({ top: offsetPosition, behavior: "smooth" });
+            }, 50);
+        }
+    };
+
+    const handleConfigChange = (e) => {
+        const { name, value } = e.target;
+        setConfig(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleAndroidConfigChange = (e) => {
+        const { name, value } = e.target;
+        setAndroidConfig(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleIosConfigChange = (e) => {
+        const { name, value } = e.target;
+        setIosConfig(prev => ({ ...prev, [name]: value }));
+    };
+
+    const generateGroovyCode = () => {
+        return `@Library('cicd-mobile') _
+
+mobilePipeline(
+    // ===== Artifact =====
+    packageProject: '${config.packageProject}', // Đặt '' nếu bỏ qua
+    keystoreProject: '${config.keystoreProject}',  // Đặt '' nếu bỏ qua
+
+    // ===== Thông tin xác thực =====
+    googleCredentialId: '${config.googleCredentialId}',
+    googlePlayCredentialId: '${config.googlePlayCredentialId}',
+
+    // ===== Firebase Android =====
+    firebaseAndroidAppIdDev: '${config.firebaseAndroidAppIdDev}',
+    firebaseAndroidAppIdStg: '${config.firebaseAndroidAppIdStg}',
+    firebaseAndroidAppIdProd: '${config.firebaseAndroidAppIdProd}',
+
+    // ===== Firebase iOS =====
+    firebaseIosAppIdDev: '${config.firebaseIosAppIdDev}',
+    firebaseIosAppIdStg: '${config.firebaseIosAppIdStg}',
+    firebaseIosAppIdProd: '${config.firebaseIosAppIdProd}',
+
+    // ===== App Store Connect iOS =====
+    appleAppIdProd: '${config.appleAppIdProd}',
+    fastlaneUserCredentialId: '${config.fastlaneUserCredentialId}',
+    fastlanePassCredentialId: '${config.fastlanePassCredentialId}',
+
+    // ===== Ký và build iOS =====
+    keychainName: '${config.keychainName}',
+    keychainPassword: '${config.keychainPassword}',
+    matchPasswordCredentialId: '${config.matchPasswordCredentialId}',
+
+    // ===== Test trước build =====
+    runTests: ${config.runTests === 'true'},
+
+    // ===== Runtime / Công cụ =====
+    firebaseGroup: '${config.firebaseGroup}',
+    artifactDaysToKeep: '${config.artifactDaysToKeep}',
+
+    // ===== Thông báo =====
+    notifyEmails: '${config.notifyEmails}',
+    appDisplayName: '${config.appDisplayName}',
+    emailSubjectPrefix: '${config.emailSubjectPrefix}'
+)`;
+    };
+
+    return (
+        <div className="min-h-screen bg-[#0b1121] text-slate-200 font-sans selection:bg-blue-500/30 flex flex-col">
+            
+            {/* --- TOP NAVBAR --- */}
+            <nav className="border-b border-slate-800 bg-slate-900/50 backdrop-blur-md sticky top-0 z-50">
+                <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-xl shadow-lg shadow-blue-500/20">
+                            <Layers className="w-6 h-6 text-white" />
+                        </div>
+                        <div>
+                            <h1 className="text-xl font-bold text-white leading-tight">Vietmap CI/CD Hub</h1>
+                            <p className="text-xs text-slate-400">Mobile Infrastructure Control</p>
+                        </div>
+                    </div>
+                    
+                    {/* Tabs */}
+                    <div className="flex bg-slate-800/80 p-1 rounded-xl border border-slate-700/50 shadow-inner overflow-x-auto w-full md:w-auto">
+                        {[
+                            { id: 'docs', label: 'Tài Liệu', icon: <BookOpen className="w-4 h-4" /> },
+                            { id: 'project-setup', label: 'Setup Project', icon: <FolderTree className="w-4 h-4" /> },
+                            { id: 'config', label: 'Cấu Hình Jenkins', icon: <PenTool className="w-4 h-4" /> },
+                            { id: 'flow', label: 'Luồng CI/CD', icon: <LayoutList className="w-4 h-4" /> },
+                            { id: 'review', label: 'Đánh Giá', icon: <SearchCheck className="w-4 h-4" /> },
+                        ].map((tab) => (
+                            <button 
+                                key={tab.id}
+                                onClick={() => setActiveTab(tab.id)}
+                                className={`flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all whitespace-nowrap flex-1 md:flex-none ${
+                                    activeTab === tab.id 
+                                        ? 'bg-blue-500/10 text-blue-400 shadow-sm' 
+                                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
+                                }`}
+                            >
+                                {tab.icon} {tab.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </nav>
+
+            {/* --- MAIN CONTENT AREA --- */}
+            <div className="flex-1 max-w-7xl mx-auto w-full px-4 md:px-8 py-8 animate-fade-in">
+
+                {/* --- TAB 1.5: SETUP PROJECT --- */}
+                {activeTab === 'project-setup' && (
+                    <div className="space-y-6">
+                        <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 shadow-lg backdrop-blur-sm max-w-5xl mx-auto text-center relative overflow-hidden">
+                            <h2 className="text-2xl font-bold text-white mb-4 flex items-center justify-center gap-2 relative z-10">
+                                <FolderTree className="w-6 h-6 text-emerald-400" /> Chuẩn hóa Cấu trúc Fastlane
+                            </h2>
+                            <p className="text-slate-400 text-sm mb-6 max-w-2xl mx-auto relative z-10">
+                                Công cụ sinh tệp tự động giúp chuẩn hóa thư mục <code>fastlane</code> cho các dự án Flutter mới. Nhập thông tin từng môi trường, hệ thống sẽ tự động tạo nội dung file chuẩn.
+                            </p>
+
+                            {/* Nút Toggle OS */}
+                            <div className="inline-flex bg-slate-900 rounded-xl p-1.5 mb-8 border border-slate-700 shadow-inner relative z-10">
+                                <button 
+                                    onClick={() => setSetupPlatform('android')}
+                                    className={`flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-bold transition-all ${setupPlatform === 'android' ? 'bg-emerald-500/20 text-emerald-400 shadow-sm' : 'text-slate-500 hover:text-slate-300'}`}
+                                >
+                                    <Smartphone className="w-4 h-4" /> Android
+                                </button>
+                                <button 
+                                    onClick={() => setSetupPlatform('ios')}
+                                    className={`flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-bold transition-all ${setupPlatform === 'ios' ? 'bg-slate-200 text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-300'}`}
+                                >
+                                    <Apple className="w-4 h-4" /> iOS
+                                </button>
+                            </div>
+
+                            {/* Inputs theo nền tảng */}
+                            {setupPlatform === 'android' ? (
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left relative z-10">
+                                    <ConfigField label="Package Name (Prod)" name="prod" valueObj={androidConfig} onChangeHandler={handleAndroidConfigChange} />
+                                    <ConfigField label="Package Name (Stg)" name="stg" valueObj={androidConfig} onChangeHandler={handleAndroidConfigChange} />
+                                    <ConfigField label="Package Name (Dev)" name="dev" valueObj={androidConfig} onChangeHandler={handleAndroidConfigChange} />
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-left relative z-10">
+                                    <ConfigField label="Bundle ID (Prod)" name="bundleIdProd" valueObj={iosConfig} onChangeHandler={handleIosConfigChange} />
+                                    <ConfigField label="Bundle ID (Stg)" name="bundleIdStg" valueObj={iosConfig} onChangeHandler={handleIosConfigChange} />
+                                    <ConfigField label="Bundle ID (Dev)" name="bundleIdDev" valueObj={iosConfig} onChangeHandler={handleIosConfigChange} />
+                                    <ConfigField label="Apple ID" name="appleId" valueObj={iosConfig} onChangeHandler={handleIosConfigChange} />
+                                    <ConfigField label="ITC Team ID" name="itcTeamId" valueObj={iosConfig} onChangeHandler={handleIosConfigChange} />
+                                    <ConfigField label="Team ID" name="teamId" valueObj={iosConfig} onChangeHandler={handleIosConfigChange} />
+                                    <ConfigField label="Match Git URL" name="matchGitUrl" valueObj={iosConfig} onChangeHandler={handleIosConfigChange} />
+                                    <ConfigField label="Match Git Branch" name="matchBranch" valueObj={iosConfig} onChangeHandler={handleIosConfigChange} />
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                            {/* File Explorer (Left) */}
+                            <div className="lg:col-span-4 bg-[#0d1117] border border-slate-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+                                <div className="px-4 py-3 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <FolderTree className="w-4 h-4 text-slate-300" />
+                                        <span className="font-semibold text-sm text-slate-200">Cấu trúc thư mục</span>
+                                    </div>
+                                    <button 
+                                        onClick={handleDownloadFolder}
+                                        disabled={downloadingAll}
+                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                                            downloadingAll ? 'bg-emerald-500/20 text-emerald-400' : 'bg-blue-600 text-white hover:bg-blue-500 shadow-sm'
+                                        }`}
+                                        title={`Tải xuống toàn bộ thư mục cho ${setupPlatform}`}
+                                    >
+                                        {downloadingAll ? <><CheckCircle2 className="w-3.5 h-3.5" /> Đang tạo ZIP...</> : <><FolderDown className="w-3.5 h-3.5" /> Tải Folder ZIP</>}
+                                    </button>
+                                </div>
+                                <div className="p-4 flex-1 overflow-y-auto">
+                                    <div className="space-y-1 text-sm font-mono">
+                                        <div className="flex items-center gap-2 text-slate-300 mb-2">
+                                            <Folder className={`w-4 h-4 ${setupPlatform === 'android' ? 'text-emerald-400 fill-emerald-400/20' : 'text-slate-300 fill-slate-300/20'}`} /> 
+                                            <span className="font-bold">{setupPlatform}/</span>
+                                        </div>
+                                        
+                                        <div 
+                                            onClick={() => setupPlatform === 'android' ? setSelectedAndroidFile('Gemfile') : setSelectedIosFile('Gemfile')}
+                                            className={`flex items-center gap-2 pl-6 py-1.5 rounded cursor-pointer transition-all ${activeFileKey === 'Gemfile' ? 'bg-blue-500/20 text-blue-400' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'}`}
+                                        >
+                                            <FileText className="w-4 h-4" /> Gemfile
+                                        </div>
+
+                                        <div className="flex items-center gap-2 text-slate-300 pl-6 py-1.5 mt-2">
+                                            <Folder className="w-4 h-4 text-purple-400 fill-purple-400/20" /> 
+                                            <span className="font-semibold">fastlane/</span>
+                                        </div>
+
+                                        {Object.keys(currentProjectFiles).filter(k => k !== 'Gemfile').map((filePath) => {
+                                            const fileName = filePath.split('/')[1];
+                                            const isActive = activeFileKey === filePath;
+                                            return (
+                                                <div 
+                                                    key={filePath}
+                                                    onClick={() => setupPlatform === 'android' ? setSelectedAndroidFile(filePath) : setSelectedIosFile(filePath)}
+                                                    className={`flex items-center gap-2 pl-12 py-1.5 rounded cursor-pointer transition-all ${isActive ? 'bg-blue-500/20 text-blue-400' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'}`}
+                                                >
+                                                    <FileText className="w-4 h-4" /> {fileName}
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Code Viewer (Right) */}
+                            <div className="lg:col-span-8 bg-[#0d1117] border border-slate-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+                                <div className="flex items-center justify-between px-4 py-3 bg-slate-800/80 border-b border-slate-700">
+                                    <div className="flex items-center gap-2 text-slate-300">
+                                        <Code className="w-4 h-4" />
+                                        <span className="font-semibold text-sm font-mono tracking-wider">{activeFileKey}</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <button 
+                                            onClick={() => handleDownloadFile(activeFileKey, currentProjectFiles[activeFileKey])}
+                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-700 text-slate-300 hover:bg-slate-600 hover:text-white"
+                                            title="Tải tệp này xuống"
+                                        >
+                                            <Download className="w-3.5 h-3.5" /> Tải file này
+                                        </button>
+                                        <button 
+                                            onClick={() => copyGenericText(currentProjectFiles[activeFileKey], setCopiedProjectCode)}
+                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                                                copiedProjectCode ? 'bg-emerald-500/20 text-emerald-400' : 'bg-blue-600 text-white hover:bg-blue-500'
+                                            }`}
+                                        >
+                                            {copiedProjectCode ? <><CheckCircle2 className="w-3.5 h-3.5" /> Đã copy</> : <><Copy className="w-3.5 h-3.5" /> Copy Code</>}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="p-4 flex-1 overflow-y-auto max-h-[60vh] custom-scrollbar">
+                                    <pre className="text-emerald-300 font-mono text-[13.5px] leading-relaxed whitespace-pre-wrap">
+                                        <code>{currentProjectFiles[activeFileKey]}</code>
+                                    </pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+
+                {/* --- TAB 2: TẠO CẤU HÌNH JENKINS (CONFIG GENERATOR) --- */}
+                {activeTab === 'config' && (
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+                        {/* Cột Trái: Forms nhập liệu */}
+                        <div className="xl:col-span-7 space-y-6">
+                            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 shadow-lg backdrop-blur-sm">
+                                <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                                    <Archive className="w-5 h-5 text-blue-400" /> Cấu hình Artifact & Auth
+                                </h2>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
+                                    <ConfigField label="Package Project" name="packageProject" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Keystore Project" name="keystoreProject" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Google Credential ID" name="googleCredentialId" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Google Play Credential ID (Tùy chọn)" name="googlePlayCredentialId" valueObj={config} onChangeHandler={handleConfigChange} />
+                                </div>
+                            </div>
+
+                            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 shadow-lg backdrop-blur-sm">
+                                <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                                    <Smartphone className="w-5 h-5 text-emerald-400" /> Firebase App IDs
+                                </h2>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
+                                    <ConfigField label="Android Dev" name="firebaseAndroidAppIdDev" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="iOS Dev" name="firebaseIosAppIdDev" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Android Staging" name="firebaseAndroidAppIdStg" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="iOS Staging" name="firebaseIosAppIdStg" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Android Prod" name="firebaseAndroidAppIdProd" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="iOS Prod" name="firebaseIosAppIdProd" valueObj={config} onChangeHandler={handleConfigChange} />
+                                </div>
+                            </div>
+
+                            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 shadow-lg backdrop-blur-sm">
+                                <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                                    <Apple className="w-5 h-5 text-slate-300" /> iOS Build & App Store
+                                </h2>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
+                                    <ConfigField label="Apple App ID Prod" name="appleAppIdProd" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Match Password ID" name="matchPasswordCredentialId" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Fastlane User ID" name="fastlaneUserCredentialId" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Fastlane Pass ID" name="fastlanePassCredentialId" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Keychain Name" name="keychainName" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Keychain Password" name="keychainPassword" valueObj={config} onChangeHandler={handleConfigChange} />
+                                </div>
+                            </div>
+
+                            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 shadow-lg backdrop-blur-sm">
+                                <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                                    <Settings className="w-5 h-5 text-purple-400" /> Thiết lập Khác
+                                </h2>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
+                                    <ConfigField label="Run Tests Trước Build" name="runTests" type="select" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Firebase Group (Tester)" name="firebaseGroup" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Artifact Days to Keep" name="artifactDaysToKeep" type="number" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Email Nhận Báo Cáo" name="notifyEmails" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="App Display Name" name="appDisplayName" valueObj={config} onChangeHandler={handleConfigChange} />
+                                    <ConfigField label="Email Subject Prefix" name="emailSubjectPrefix" valueObj={config} onChangeHandler={handleConfigChange} />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Cột Phải: Groovy Code Output */}
+                        <div className="xl:col-span-5 relative">
+                            <div className="sticky top-24 bg-[#0d1117] border border-slate-700 rounded-2xl overflow-hidden shadow-2xl">
+                                <div className="flex items-center justify-between px-4 py-3 bg-slate-800/80 border-b border-slate-700">
+                                    <div className="flex items-center gap-2 text-slate-300">
+                                        <Code className="w-4 h-4" />
+                                        <span className="font-semibold text-sm">Jenkinsfile.groovy</span>
+                                    </div>
+                                    <button 
+                                        onClick={() => copyGenericText(generateGroovyCode(), setCopied)}
+                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                                            copied ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700 text-slate-300 hover:bg-blue-600 hover:text-white'
+                                        }`}
+                                    >
+                                        {copied ? <><CheckCircle2 className="w-3.5 h-3.5" /> Copied!</> : <><Copy className="w-3.5 h-3.5" /> Copy Code</>}
+                                    </button>
+                                </div>
+                                <div className="p-4 max-h-[70vh] overflow-y-auto custom-scrollbar">
+                                    <pre className="text-emerald-400 font-mono text-[13px] leading-relaxed whitespace-pre-wrap">
+                                        <code>{generateGroovyCode()}</code>
+                                    </pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+
+                {/* --- TAB 3: TÀI LIỆU (DOCS) --- */}
+                {activeTab === 'docs' && (
+                    <div className="space-y-8 max-w-5xl mx-auto">
+                        {/* Section: Shared Library */}
+                        <div className="bg-slate-800/60 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-xl">
+                            <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2 border-b border-slate-700 pb-4">
+                                <Layers className="w-6 h-6 text-blue-400" /> Jenkins Shared Library
+                            </h2>
+                            <p className="text-slate-300 mb-4 leading-relaxed">
+                                Thay vì viết lặp lại mã Pipeline Groovy cho hàng chục dự án Mobile khác nhau, Vietmap áp dụng kiến trúc <a href="https://www.jenkins.io/doc/book/pipeline/shared-libraries/" target="_blank" rel="noreferrer" className="text-blue-400 hover:underline font-semibold">Jenkins Shared Library</a> (repo <code>cicd-mobile</code>).
+                            </p>
+                            <div className="bg-slate-900 p-4 rounded-xl border border-slate-700 text-sm text-slate-400 mb-4">
+                                <p className="mb-2"><strong className="text-slate-200">Lợi ích:</strong></p>
+                                <ul className="list-disc pl-5 space-y-1">
+                                    <li><b>DRY (Don't Repeat Yourself):</b> Quản lý tập trung logic build, test, deploy ở 1 nơi duy nhất.</li>
+                                    <li><b>Bảo mật:</b> Che giấu logic xử lý credential (ví dụ <code>withCredentials</code>) khỏi source code App.</li>
+                                    <li><b>Dễ bảo trì:</b> Cập nhật luồng CI/CD cho toàn bộ dự án chỉ bằng 1 thao tác push code lên thư viện cicd.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        {/* Section: Toolchain Management */}
+                        <div className="bg-slate-800/60 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-xl">
+                            <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2 border-b border-slate-700 pb-4">
+                                <Wrench className="w-6 h-6 text-emerald-400" /> Quản lý Môi trường Độc lập
+                            </h2>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div className="bg-slate-900/50 p-5 rounded-xl border border-slate-700">
+                                    <h3 className="font-bold text-blue-300 flex items-center gap-2 mb-2">
+                                        <div className="w-2 h-2 rounded-full bg-blue-400"></div> 
+                                        <a href="https://fvm.app/" target="_blank" rel="noreferrer" className="hover:underline">FVM (Flutter)</a>
+                                    </h3>
+                                    <p className="text-sm text-slate-400">Đọc file <code>.fvmrc</code> để tự động <code>fvm install</code> đúng phiên bản Flutter mà team dev đang dùng, loại bỏ hoàn toàn lỗi "Works on my machine".</p>
+                                </div>
+                                <div className="bg-slate-900/50 p-5 rounded-xl border border-slate-700">
+                                    <h3 className="font-bold text-rose-300 flex items-center gap-2 mb-2">
+                                        <div className="w-2 h-2 rounded-full bg-rose-400"></div> 
+                                        <a href="https://github.com/rbenv/rbenv" target="_blank" rel="noreferrer" className="hover:underline">Rbenv (Ruby)</a>
+                                    </h3>
+                                    <p className="text-sm text-slate-400">Các công cụ sinh thái iOS như Cocoapods và Fastlane phụ thuộc cực lớn vào Ruby. <code>Rbenv</code> giúp cách ly môi trường Ruby của Jenkins với Mac OS system.</p>
+                                </div>
+                                <div className="bg-slate-900/50 p-5 rounded-xl border border-slate-700">
+                                    <h3 className="font-bold text-amber-300 flex items-center gap-2 mb-2">
+                                        <div className="w-2 h-2 rounded-full bg-amber-400"></div> 
+                                        <a href="https://sdkman.io/" target="_blank" rel="noreferrer" className="hover:underline">SDKMAN (Java)</a>
+                                    </h3>
+                                    <p className="text-sm text-slate-400">Gradle Android yêu cầu khắt khe về JDK version (11 vs 17). Việc sử dụng <code>sdkman</code> cho phép Jenkins chuyển đổi linh hoạt JDK theo từng App.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Section: Fastlane & Match */}
+                        <div className="bg-slate-800/60 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-xl">
+                            <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2 border-b border-slate-700 pb-4">
+                                <Shield className="w-6 h-6 text-purple-400" /> Fastlane Match (Bảo mật iOS)
+                            </h2>
+                            <p className="text-slate-300 mb-4 leading-relaxed">
+                                Trong quy trình truyền thống, việc cấp phát Certificates (p12) và Provisioning Profiles cho iOS rất lộn xộn. Vietmap CI/CD áp dụng kiến trúc <a href="https://docs.fastlane.tools/actions/match/" target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">Fastlane Match</a>.
+                            </p>
+                            <p className="text-sm text-slate-400 bg-slate-900 p-4 rounded-xl border border-slate-700 border-l-4 border-l-purple-500">
+                                Toàn bộ khóa mật khẩu được lưu trong repo <code>certificates</code> và được mã hóa bằng OpenSSL. Khi Jenkins chạy, chỉ cần bơm <code>MATCH_PASSWORD</code>, Fastlane sẽ tự động tải về, giải mã và cài đặt vào Keychain tạm thời (<code>shield-ci-temp</code>) để ký ứng dụng. An toàn tuyệt đối, không leak khóa ra ngoài.
+                            </p>
+                        </div>
+                    </div>
+                )}
+
+
+                {/* --- TAB 4: LUỒNG CI/CD (FLOW) --- */}
+                {activeTab === 'flow' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        {/* Cột trái: Timeline */}
+                        <div className="lg:col-span-5 space-y-6 relative">
+                            <div className="absolute left-6 top-10 bottom-10 w-0.5 bg-slate-700 z-0 hidden sm:block"></div>
+                            {pipelineStages.map((stage, stageIdx) => (
+                                <div key={stage.id} className="relative z-10">
+                                    <div className="flex items-center gap-3 mb-4 sticky top-0 bg-[#0b1121] py-2 z-20">
+                                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg ${stage.color}`}>
+                                            {stage.icon}
+                                        </div>
+                                        <h2 className="text-xl font-bold text-white">{stage.title}</h2>
+                                    </div>
+                                    <div className="pl-4 sm:pl-16 space-y-3">
+                                        {stage.steps.map((step) => {
+                                            const isActive = activeStep.id === step.id;
+                                            return (
+                                                <div 
+                                                    key={step.id}
+                                                    onClick={() => handleStepClick(step)}
+                                                    className={`cursor-pointer p-4 rounded-xl border transition-all duration-200 ease-in-out group
+                                                        ${isActive 
+                                                            ? 'bg-slate-800 border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.3)]' 
+                                                            : 'bg-slate-800/40 border-slate-700/60 hover:border-slate-500 hover:bg-slate-800'
+                                                        }`}
+                                                >
+                                                    <div className="flex items-center gap-3 mb-1">
+                                                        <div className={`p-2 rounded-lg ${isActive ? 'bg-blue-500/20 text-blue-400' : 'bg-slate-700 text-slate-400 group-hover:text-slate-200'}`}>
+                                                            {step.icon}
+                                                        </div>
+                                                        <h3 className={`font-semibold text-[1.05rem] ${isActive ? 'text-white' : 'text-slate-300'}`}>
+                                                            {step.title}
+                                                        </h3>
+                                                    </div>
+                                                    <p className="text-[13px] text-slate-400 pl-11">{step.summary}</p>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                    {stageIdx < pipelineStages.length - 1 && (
+                                        <div className="flex justify-center sm:justify-start sm:pl-8 py-2">
+                                            <ArrowRight className="w-6 h-6 text-slate-600 rotate-90 sm:rotate-0" />
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Cột phải: Chi tiết */}
+                        <div className="lg:col-span-7" ref={detailPaneRef}>
+                            <div className="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 lg:p-8 sticky top-24 shadow-2xl backdrop-blur-md">
+                                <div className="flex items-center gap-4 border-b border-slate-700 pb-4 mb-6">
+                                    <div className="p-3 bg-blue-500/20 text-blue-400 rounded-xl shadow-inner">
+                                        {activeStep.icon}
+                                    </div>
+                                    <div>
+                                        <h2 className="text-2xl font-bold text-white">{activeStep.title}</h2>
+                                        <p className="text-slate-400 mt-1 text-sm">{activeStep.summary}</p>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-6">
+                                    <div>
+                                        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
+                                            <Info className="w-4 h-4" /> Logic Hoạt Động
+                                       </h3>
+                                        <div 
+                                            className="text-slate-300 leading-relaxed text-[15px]"
+                                            dangerouslySetInnerHTML={{ __html: activeStep.details }}
+                                        />
+                                    </div>
+
+                                    {activeStep.code && (
+                                        <div>
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                                                <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                                                    <TerminalSquare className="w-4 h-4" /> 
+                                                    Trích xuất Groovy
+                                                </h3>
+                                                {activeStep.fileName && (
+                                                    <div className="flex flex-wrap gap-2">
+                                                        <button 
+                                                            onClick={() => copyGenericText(activeStep.fileName, setCopiedFileName)}
+                                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border border-slate-700 ${
+                                                                copiedFileName ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
+                                                            }`}
+                                                            title="Copy Tên File"
+                                                        >
+                                                            {copiedFileName ? <><CheckCircle2 className="w-3.5 h-3.5" /> Đã copy</> : <><FileCode2 className="w-3.5 h-3.5" /> {activeStep.fileName}</>}
+                                                        </button>
+                                                        <button 
+                                                            onClick={() => copyGenericText(activeStep.code, setCopiedFlowCode)}
+                                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                                                                copiedFlowCode ? 'bg-emerald-500/20 text-emerald-400' : 'bg-blue-600 text-white hover:bg-blue-500'
+                                                            }`}
+                                                            title="Copy Code Groovy"
+                                                        >
+                                                            {copiedFlowCode ? <><CheckCircle2 className="w-3.5 h-3.5" /> Đã copy</> : <><Copy className="w-3.5 h-3.5" /> Copy Code</>}
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="relative group">
+                                                <div className="absolute top-2 right-2 text-xs text-slate-500 font-mono select-none">Groovy</div>
+                                                <pre className="bg-[#0d1117] border border-slate-700/50 text-emerald-400 p-4 rounded-xl overflow-x-auto text-sm font-mono leading-relaxed shadow-inner">
+                                                    <code>{activeStep.code}</code>
+                                                </pre>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+
+                {/* --- TAB 5: REVIEW CHI TIẾT --- */}
+                {activeTab === 'review' && (
+                    <div className="max-w-5xl mx-auto space-y-8 animate-fade-in">
+                        {/* Tổng quan & Điểm số bằng Biểu đồ Custom (Radar Chart & Bars) */}
+                        <div className="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+                            {/* Decorative background element */}
+                            <div className="absolute -top-24 -right-24 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl"></div>
+                            
+                            <div className="flex flex-col lg:flex-row gap-10 items-center relative z-10">
+                                
+                                {/* Overall Score Column */}
+                                <div className="flex flex-col items-center justify-center p-8 bg-slate-900/80 rounded-full border-4 border-slate-800 shadow-[0_0_30px_rgba(59,130,246,0.15)] w-48 h-48 shrink-0 relative z-20">
+                                    <div className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">9.2</div>
+                                    <div className="text-slate-400 font-bold tracking-widest text-sm mt-1">/ 10</div>
+                                    <div className="mt-2 text-xs font-semibold uppercase px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full">
+                                        Xuất Sắc
+                                    </div>
+                                </div>
+
+                                {/* SVG Radar Chart */}
+                                <div className="flex-1 flex justify-center w-full max-w-[240px] shrink-0">
+                                    <svg viewBox="-120 -120 240 240" className="w-full h-auto drop-shadow-xl overflow-visible">
+                                        {/* Grid Polygon */}
+                                        {[0.2, 0.4, 0.6, 0.8, 1].map((scale, i) => (
+                                            <polygon 
+                                                key={i} 
+                                                points={[0,1,2,3,4].map(idx => {
+                                                    const angle = (Math.PI * 2 * idx) / 5 - Math.PI / 2;
+                                                    return `${100 * scale * Math.cos(angle)},${100 * scale * Math.sin(angle)}`;
+                                                }).join(' ')} 
+                                                fill="none" stroke="#334155" strokeWidth="1" strokeDasharray={scale === 1 ? "" : "2,2"}
+                                            />
+                                        ))}
+                                        {/* Axes Lines */}
+                                        {[0,1,2,3,4].map(i => {
+                                            const angle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+                                            return <line key={i} x1="0" y1="0" x2={100 * Math.cos(angle)} y2={100 * Math.sin(angle)} stroke="#334155" strokeWidth="1" />
+                                        })}
+                                        {/* Data Polygon: Scores = 9.5, 9.5, 9.0, 9.0, 8.8 */}
+                                        <polygon 
+                                            points={[9.5, 9.5, 9.0, 9.0, 8.8].map((score, i) => {
+                                                const angle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+                                                const r = (score / 10) * 100;
+                                                return `${r * Math.cos(angle)},${r * Math.sin(angle)}`;
+                                            }).join(' ')} 
+                                            fill="rgba(16, 185, 129, 0.25)" stroke="#10b981" strokeWidth="2.5" 
+                                        />
+                                        {/* Data Points on Radar */}
+                                        {[9.5, 9.5, 9.0, 9.0, 8.8].map((score, i) => {
+                                            const angle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+                                            const r = (score / 10) * 100;
+                                            return <circle key={i} cx={r * Math.cos(angle)} cy={r * Math.sin(angle)} r="4" fill="#3b82f6" />
+                                        })}
+                                        {/* Radar Labels */}
+                                        {[
+                                            { label: "Bảo mật", angle: 0 },
+                                            { label: "Kiến trúc", angle: 1 },
+                                            { label: "Node Sync", angle: 2 },
+                                            { label: "Lưu trữ", angle: 3 },
+                                            { label: "Automation", angle: 4 }
+                                        ].map((d) => {
+                                            const angle = (Math.PI * 2 * d.angle) / 5 - Math.PI / 2;
+                                            const r = 120; // Khoảng cách label
+                                            return (
+                                                <text key={d.angle} x={r * Math.cos(angle)} y={r * Math.sin(angle)} fill="#cbd5e1" fontSize="10" textAnchor="middle" dominantBaseline="middle" className="font-semibold tracking-wider uppercase">
+                                                    {d.label}
+                                                </text>
+                                            )
+                                        })}
+                                    </svg>
+                                </div>
+
+                                {/* Custom Bar Chart (Breakdown) */}
+                                <div className="flex-1 w-full space-y-4">
+                                    <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                                        <Activity className="w-5 h-5 text-blue-400" /> Phân tích Chi tiết
+                                    </h3>
+                                    
+                                    {[
+                                        { label: 'Bảo mật (Security & Creds)', score: 9.5, color: 'bg-emerald-500' },
+                                        { label: 'Kiến trúc Module (Shared Lib)', score: 9.5, color: 'bg-blue-500' },
+                                        { label: 'Quản lý Môi trường (Node Sync)', score: 9.0, color: 'bg-indigo-500' },
+                                        { label: 'Tối ưu Lưu trữ (Retention)', score: 9.0, color: 'bg-purple-500' },
+                                        { label: 'Tự động hóa & Báo cáo (Mail/Test)', score: 8.8, color: 'bg-rose-500' },
+                                    ].map((item, idx) => (
+                                        <div key={idx} className="relative">
+                                            <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1">
+                                                <span>{item.label}</span>
+                                                <span>{item.score}/10</span>
+                                            </div>
+                                            <div className="w-full bg-slate-900 rounded-full h-2.5 border border-slate-800 overflow-hidden">
+                                                <div 
+                                                    className={`h-2.5 rounded-full ${item.color} transition-all duration-1000 ease-out`}
+                                                    style={{ width: `${(item.score / 10) * 100}%` }}
+                                                ></div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Điểm mạnh & Điểm cần cải thiện */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 shadow-lg">
+                                <h3 className="font-bold text-lg text-emerald-400 mb-4 flex items-center gap-2">
+                                    <Zap className="w-5 h-5" /> Ưu điểm vượt trội
+                                </h3>
+                                <ul className="space-y-4">
+                                    <li className="flex gap-3 text-sm text-slate-300 items-start">
+                                        <div className="p-1 bg-emerald-500/20 rounded text-emerald-400 mt-0.5"><Check className="w-3 h-3" /></div>
+                                        <span><b>Bảo mật ở mức Enterprise:</b> Không một khóa nhạy cảm nào (Match password, Firebase token) bị in ra terminal nhờ <code>withCredentials</code>. Tách bạch hoàn toàn nơi lưu trữ code và nơi lưu trữ Certificate.</span>
+                                    </li>
+                                    <li className="flex gap-3 text-sm text-slate-300 items-start">
+                                        <div className="p-1 bg-emerald-500/20 rounded text-emerald-400 mt-0.5"><Check className="w-3 h-3" /></div>
+                                        <span><b>Tính độc lập cao:</b> Sử dụng FVM, Rbenv, SDKMAN để tự động fetch các dependencies cần thiết, Jenkins Agent nào cũng có thể chạy được mượt mà không cần Setup manual phức tạp.</span>
+                                    </li>
+                                    <li className="flex gap-3 text-sm text-slate-300 items-start">
+                                        <div className="p-1 bg-emerald-500/20 rounded text-emerald-400 mt-0.5"><Check className="w-3 h-3" /></div>
+                                        <span><b>Báo cáo quá chi tiết:</b> Tự động đọc file log để gán huy hiệu PASS/FAIL vào HTML Mail template, giúp QA và Dev nắm bắt tình hình ngay từ Email.</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 shadow-lg">
+                                <h3 className="font-bold text-lg text-amber-400 mb-4 flex items-center gap-2">
+                                    <Settings className="w-5 h-5" /> Khuyến nghị Mở rộng
+                                </h3>
+                                <ul className="space-y-4">
+                                    <li className="flex gap-3 text-sm text-slate-300 items-start">
+                                        <div className="p-1 bg-amber-500/20 rounded text-amber-400 mt-0.5"><div className="w-3 h-3 rounded-full bg-amber-400/50 border border-amber-400"></div></div>
+                                        <span><b>Caching Dependencies:</b> Hiện tại các lệnh <code>pod install</code> và <code>pub get</code> chạy lại khá thường xuyên. Có thể nghiên cứu cơ chế lưu Cache cho thư mục <code>.pub-cache</code> và <code>Pods</code> để rút ngắn thời gian build từ 3-5 phút.</span>
+                                    </li>
+                                    <li className="flex gap-3 text-sm text-slate-300 items-start">
+                                        <div className="p-1 bg-amber-500/20 rounded text-amber-400 mt-0.5"><div className="w-3 h-3 rounded-full bg-amber-400/50 border border-amber-400"></div></div>
+                                        <span><b>Notification qua Chat:</b> Ngoài Email, nên tích hợp thêm gọi Webhook để bắn thông báo vào các kênh giao tiếp nội bộ như Slack, Microsoft Teams, hoặc Telegram (rất dễ cấu hình trong phần <code>post</code> block của Groovy).</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* --- FOOTER --- */}
+            <footer className="border-t border-slate-800 bg-slate-900/80 py-6 mt-auto">
+                <div className="max-w-7xl mx-auto px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <p className="text-slate-500 text-sm font-medium">
+                        © 2026 Mobile CI/CD Architecture Hub. Bản quyền là của danilz.
+                    </p>
+                    <div className="flex gap-4">
+                        <span className="text-xs text-slate-600 font-mono">Powered by Jenkins Shared Library</span>
+                        <span className="text-xs text-slate-600 font-mono">Fastlane</span>
+                        <span className="text-xs text-slate-600 font-mono">Groovy</span>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    );
+}
+
+import { createRoot } from 'react-dom/client';
+
+createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
